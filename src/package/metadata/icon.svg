@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <!-- Subtle keycap gradient -->
+    <linearGradient id="keyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#383c42"/>
+      <stop offset="100%" stop-color="#22252a"/>
+    </linearGradient>
+    <!-- Companion Cube pink accent -->
+    <linearGradient id="pinkGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff85b3"/>
+      <stop offset="100%" stop-color="#e05688"/>
+    </linearGradient>
+    <!-- Recessed panel shadow -->
+    <filter id="innerShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <!-- Background (transparent by default; uncomment below for solid backdrop) -->
+  <!-- <rect width="400" height="400" fill="#181a1f" rx="24"/> -->
+
+  <!-- Base Cube Chassis -->
+  <rect x="40" y="40" width="320" height="320" rx="28" fill="#525760" stroke="#2b2e33" stroke-width="4"/>
+
+  <!-- Pink Aperture Accent Strips (Top, Bottom, Left, Right) -->
+  <rect x="155" y="44" width="90" height="8" rx="4" fill="url(#pinkGlow)"/>
+  <rect x="155" y="348" width="90" height="8" rx="4" fill="url(#pinkGlow)"/>
+  <rect x="44" y="155" width="8" height="90" rx="4" fill="url(#pinkGlow)"/>
+  <rect x="348" y="155" width="8" height="90" rx="4" fill="url(#pinkGlow)"/>
+
+  <!-- Inner White/Light-Gray Face Plate -->
+  <rect x="64" y="64" width="272" height="272" rx="18" fill="#d8dde6" stroke="#8e96a4" stroke-width="3"/>
+
+  <!-- Companion Cube Corner Armor Brackets -->
+  <!-- Top-Left -->
+  <path d="M 36 125 L 36 58 Q 36 36 58 36 L 125 36 L 125 76 L 88 76 Q 76 76 76 88 L 76 125 Z" fill="#8e96a4" stroke="#2b2e33" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Top-Right -->
+  <path d="M 364 125 L 364 58 Q 364 36 342 36 L 275 36 L 275 76 L 312 76 Q 324 76 324 88 L 324 125 Z" fill="#8e96a4" stroke="#2b2e33" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Bottom-Left -->
+  <path d="M 36 275 L 36 342 Q 36 364 58 364 L 125 364 L 125 324 L 88 324 Q 76 324 76 312 L 76 275 Z" fill="#8e96a4" stroke="#2b2e33" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Bottom-Right -->
+  <path d="M 364 275 L 364 342 Q 364 364 342 364 L 275 364 L 275 324 L 312 324 Q 324 324 324 312 L 324 275 Z" fill="#8e96a4" stroke="#2b2e33" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Corner Rivets -->
+  <circle cx="58" cy="58" r="5" fill="#434750"/>
+  <circle cx="342" cy="58" r="5" fill="#434750"/>
+  <circle cx="58" cy="342" r="5" fill="#434750"/>
+  <circle cx="342" cy="342" r="5" fill="#434750"/>
+
+  <!-- Recessed Dark Logi Keypad Housing -->
+  <rect x="96" y="96" width="208" height="208" rx="16" fill="#181a1e" stroke="#434750" stroke-width="4" filter="url(#innerShadow)"/>
+
+  <!-- 3x3 Logi Keypad Buttons (9 Keys, No Prev/Next Bar) -->
+  <!-- Row 1 -->
+  <g>
+    <rect x="110" y="110" width="52" height="52" rx="9" fill="url(#keyGrad)" stroke="#111316" stroke-width="2"/>
+    <rect x="115" y="114" width="42" height="40" rx="6" fill="none" stroke="#4d535c" stroke-width="1"/>
+    <circle cx="136" cy="134" r="3.5" fill="#ff85b3"/>
+  </g>
+  <g>
+    <rect x="174" y="110" width="52" height="52" rx="9" fill="url(#keyGrad)" stroke="#111316" stroke-width="2"/>
+    <rect x="179" y="114" width="42" height="40" rx="6" fill="none" stroke="#4d535c" stroke-width="1"/>
+    <circle cx="200" cy="134" r="3.5" fill="#ff85b3"/>
+  </g>
+  <g>
+    <rect x="238" y="110" width="52" height="52" rx="9" fill="url(#keyGrad)" stroke="#111316" stroke-width="2"/>
+    <rect x="243" y="114" width="42" height="40" rx="6" fill="none" stroke="#4d535c" stroke-width="1"/>
+    <circle cx="264" cy="134" r="3.5" fill="#ff85b3"/>
+  </g>
+
+  <!-- Row 2 -->
+  <g>
+    <rect x="110" y="174" width="52" height="52" rx="9" fill="url(#keyGrad)" stroke="#111316" stroke-width="2"/>
+    <rect x="115" y="178" width="42" height="40" rx="6" fill="none" stroke="#4d535c" stroke-width="1"/>
+    <circle cx="136" cy="198" r="3.5" fill="#ff85b3"/>
+  </g>
+  <!-- Center Heart Key -->
+  <g>
+    <rect x="174" y="174" width="52" height="52" rx="9" fill="url(#keyGrad)" stroke="#ff85b3" stroke-width="2"/>
+    <rect x="179" y="178" width="42" height="40" rx="6" fill="none" stroke="#4d535c" stroke-width="1"/>
+    <path d="M 200 206 C 200 206 189 198 189 192 C 189 188.5 192 186 195.5 186 C 197.8 186 199.5 187.3 200 189 C 200.5 187.3 202.2 186 204.5 186 C 208 186 211 188.5 211 192 C 211 198 200 206 200 206 Z" fill="#ff85b3"/>
+  </g>
+  <g>
+    <rect x="238" y="174" width="52" height="52" rx="9" fill="url(#keyGrad)" stroke="#111316" stroke-width="2"/>
+    <rect x="243" y="178" width="42" height="40" rx="6" fill="none" stroke="#4d535c" stroke-width="1"/>
+    <circle cx="264" cy="198" r="3.5" fill="#ff85b3"/>
+  </g>
+
+  <!-- Row 3 -->
+  <g>
+    <rect x="110" y="238" width="52" height="52" rx="9" fill="url(#keyGrad)" stroke="#111316" stroke-width="2"/>
+    <rect x="115" y="242" width="42" height="40" rx="6" fill="none" stroke="#4d535c" stroke-width="1"/>
+    <circle cx="136" cy="262" r="3.5" fill="#ff85b3"/>
+  </g>
+  <g>
+    <rect x="174" y="238" width="52" height="52" rx="9" fill="url(#keyGrad)" stroke="#111316" stroke-width="2"/>
+    <rect x="179" y="242" width="42" height="40" rx="6" fill="none" stroke="#4d535c" stroke-width="1"/>
+    <circle cx="200" cy="262" r="3.5" fill="#ff85b3"/>
+  </g>
+  <g>
+    <rect x="238" y="238" width="52" height="52" rx="9" fill="url(#keyGrad)" stroke="#111316" stroke-width="2"/>
+    <rect x="243" y="242" width="42" height="40" rx="6" fill="none" stroke="#4d535c" stroke-width="1"/>
+    <circle cx="264" cy="262" r="3.5" fill="#ff85b3"/>
+  </g>
+</svg>
