@@ -1,5 +1,9 @@
 # CompanionKeypadPlugin for Logitech MX Creative Keypad
 
+[![Build CompanionKeypad Plugin](https://https://github.com/actions/workflows/build.yml/badge.svg)](https://https://github.com/actions/workflows/build.yml)
+[![Latest Release](https://img.shields.io/github/v/release/marcomura/CompanionKeypadPlugin)](https://https://github.com/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A zero-configuration C# plugin (`LogiPluginApi` / Loupedeck SDK) for **Logi Options+** that turns the 9-button **Logitech MX Creative Keypad** into a Steam game launcher and live achievement tracker:
 
 * **First-Run Setup Wizard:** Guides you through mapping `Slot 1`–`Slot 9` onto your 3×3 keypad in exact grid order with a green `✓ START` confirmation button on Slot 9.
