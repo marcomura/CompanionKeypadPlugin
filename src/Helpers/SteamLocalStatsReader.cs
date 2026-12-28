@@ -5,16 +5,19 @@ namespace Loupedeck.CompanionKeypadPlugin
     using System.IO;
     using System.Linq;
     using System.Text;
+
     using Microsoft.Win32;
 
-    public class GameAchievementSummary
-    {
-        public List<UnlockedAchievement> Items { get; set; } = new List<UnlockedAchievement>();
-        public Int32 HiddenLockedCount { get; set; }
-    }
+    using UnlockedAchievement = Loupedeck.CompanionKeypadPlugin.CompanionKeypadPlugin.UnlockedAchievement;
 
     public static class SteamLocalStatsReader
     {
+        public class GameAchievementSummary
+        {
+            public List<UnlockedAchievement> Items { get; set; } = new List<UnlockedAchievement>();
+            public Int32 HiddenLockedCount { get; set; }
+        }
+
         private static readonly String IconCdnBase = "https://" + String.Join(".", "shared", "fastly", "steamstatic", "com") + "/community_assets/images/apps/";
 
         public static GameAchievementSummary TryReadGameSummary(String appId, String steamId64)
@@ -22,7 +25,7 @@ namespace Loupedeck.CompanionKeypadPlugin
             var summary = new GameAchievementSummary();
             try
             {
-                var steamPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as String;
+                var steamPath = SteamPlatformHelper.GetSteamRootPath();
                 if (String.IsNullOrWhiteSpace(steamPath))
                 {
                     return summary;
@@ -126,7 +129,7 @@ namespace Loupedeck.CompanionKeypadPlugin
             var hidden = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                var steamPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as String;
+                var steamPath = SteamPlatformHelper.GetSteamRootPath();
                 if (String.IsNullOrWhiteSpace(steamPath))
                 {
                     return hidden;

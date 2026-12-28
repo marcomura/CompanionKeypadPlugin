@@ -2,23 +2,21 @@ namespace Loupedeck.CompanionKeypadPlugin
 {
     using System;
     using System.Collections.Generic;
-    using System.Drawing;
-    using System.Drawing.Imaging;
     using System.IO;
     using System.Linq;
+    using System.Runtime.InteropServices;
     using System.Text.RegularExpressions;
-    using Microsoft.Win32;
-
-    public class InstalledSteamGame
-    {
-        public String AppId { get; set; } = String.Empty;
-        public String Name { get; set; } = String.Empty;
-        public Int64 LastPlayed { get; set; }
-        public Byte[] IconBytes { get; set; }
-    }
 
     public static class SteamInstalledGamesReader
     {
+        public class InstalledSteamGame
+        {
+            public String AppId { get; set; } = String.Empty;
+            public String Name { get; set; } = String.Empty;
+            public Int64 LastPlayed { get; set; }
+            public Byte[] IconBytes { get; set; }
+        }
+
         private static readonly HashSet<String> ExcludedAppIds = new HashSet<String>(StringComparer.OrdinalIgnoreCase)
         {
             "228980",
@@ -29,13 +27,12 @@ namespace Loupedeck.CompanionKeypadPlugin
             var results = new List<InstalledSteamGame>();
             try
             {
-                var steamPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as String;
-                if (String.IsNullOrWhiteSpace(steamPath))
+                var normalizedSteamRoot = SteamPlatformHelper.GetSteamRootPath();
+                if (String.IsNullOrWhiteSpace(normalizedSteamRoot))
                 {
                     return results;
                 }
 
-                var normalizedSteamRoot = steamPath.Replace('/', Path.DirectorySeparatorChar);
                 var lastPlayedMap = ReadLastPlayedTimestamps(normalizedSteamRoot);
                 var libraryPaths = GetLibraryFolderPaths(normalizedSteamRoot);
 
@@ -110,24 +107,57 @@ namespace Loupedeck.CompanionKeypadPlugin
         {
             try
             {
-                var steamPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as String;
-                if (String.IsNullOrWhiteSpace(steamPath))
+                var root = SteamPlatformHelper.GetSteamRootPath();
+                if (String.IsNullOrWhiteSpace(root))
                 {
                     return null;
                 }
 
-                var root = steamPath.Replace('/', Path.DirectorySeparatorChar);
-                var exePath = Path.Combine(root, "steam.exe");
-                if (File.Exists(exePath))
+                // 1. Check direct PNG assets (macOS / Linux / Steam skins)
+                var pngCandidates = new List<String>
                 {
-                    using var ico = Icon.ExtractAssociatedIcon(exePath);
-                    if (ico != null)
+                    Path.Combine(root, "public", "steam_tray.png"),
+                    Path.Combine(root, "tenfoot", "resource", "images", "steam_logo.png"),
+                    Path.Combine(root, "graphics", "icon_button_steam.png"),
+                };
+
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+                {
+                    pngCandidates.Add("/usr/share/icons/hicolor/256x256/apps/steam.png");
+                    pngCandidates.Add("/usr/share/icons/hicolor/128x128/apps/steam.png");
+                    pngCandidates.Add("/usr/share/pixmaps/steam.png");
+                }
+
+                foreach (var path in pngCandidates)
+                {
+                    if (File.Exists(path))
                     {
-                        using var bmp = ico.ToBitmap();
-                        using var ms = new MemoryStream();
-                        bmp.Save(ms, ImageFormat.Png);
-                        return ms.ToArray();
+                        return File.ReadAllBytes(path);
                     }
+                }
+
+                // 2. Windows: Extract embedded PNG frame from Steam's .ico files (zero System.Drawing dependency)
+                var icoCandidates = new[]
+                {
+                    Path.Combine(root, "public", "steam_tray.ico"),
+                    Path.Combine(root, "public", "steam.ico"),
+                };
+
+                foreach (var icoPath in icoCandidates)
+                {
+                    var pngBytes = ExtractLargestPngFromIco(icoPath);
+                    if (pngBytes != null)
+                    {
+                        return pngBytes;
+                    }
+                }
+
+                // 3. Fallback on Windows: scan steam.exe for its embedded 256x256 PNG icon
+                var exePath = Path.Combine(root, "steam.exe");
+                var exePng = ExtractEmbeddedPngFromBinary(exePath);
+                if (exePng != null)
+                {
+                    return exePng;
                 }
             }
             catch
@@ -135,6 +165,95 @@ namespace Loupedeck.CompanionKeypadPlugin
             }
 
             return null;
+        }
+
+        private static Byte[] ExtractLargestPngFromIco(String icoPath)
+        {
+            if (!File.Exists(icoPath))
+            {
+                return null;
+            }
+
+            var data = File.ReadAllBytes(icoPath);
+            if (data.Length < 6)
+            {
+                return null;
+            }
+
+            var count = BitConverter.ToUInt16(data, 4);
+            Byte[] bestPng = null;
+
+            for (var i = 0; i < count; i++)
+            {
+                var entryOffset = 6 + (i * 16);
+                if (entryOffset + 16 > data.Length)
+                {
+                    break;
+                }
+
+                var size = BitConverter.ToInt32(data, entryOffset + 8);
+                var offset = BitConverter.ToInt32(data, entryOffset + 12);
+
+                if (offset > 0 && size > 8 && offset + size <= data.Length)
+                {
+                    // Check for PNG signature: 89 50 4E 47 0D 0A 1A 0A
+                    if (data[offset] == 0x89 && data[offset + 1] == 0x50 &&
+                        data[offset + 2] == 0x4E && data[offset + 3] == 0x47)
+                    {
+                        if (bestPng == null || size > bestPng.Length)
+                        {
+                            bestPng = new Byte[size];
+                            Buffer.BlockCopy(data, offset, bestPng, 0, size);
+                        }
+                    }
+                }
+            }
+
+            return bestPng;
+        }
+
+        private static Byte[] ExtractEmbeddedPngFromBinary(String filePath)
+        {
+            if (!File.Exists(filePath))
+            {
+                return null;
+            }
+
+            var data = File.ReadAllBytes(filePath);
+            ReadOnlySpan<Byte> pngHeader = new Byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+            ReadOnlySpan<Byte> iendChunk = new Byte[] { 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82 };
+
+            var span = data.AsSpan();
+            var searchStart = 0;
+            Byte[] bestPng = null;
+
+            while (searchStart < span.Length)
+            {
+                var relIdx = span.Slice(searchStart).IndexOf(pngHeader);
+                if (relIdx < 0)
+                {
+                    break;
+                }
+
+                var start = searchStart + relIdx;
+                var endRel = span.Slice(start).IndexOf(iendChunk);
+                if (endRel > 0)
+                {
+                    var length = endRel + iendChunk.Length;
+                    if (length > 1024 && (bestPng == null || length > bestPng.Length))
+                    {
+                        bestPng = span.Slice(start, length).ToArray();
+                    }
+
+                    searchStart = start + length;
+                }
+                else
+                {
+                    searchStart = start + pngHeader.Length;
+                }
+            }
+
+            return bestPng;
         }
 
         private static List<String> GetLibraryFolderPaths(String steamRoot)
@@ -225,22 +344,19 @@ namespace Loupedeck.CompanionKeypadPlugin
                     .Concat(Directory.EnumerateFiles(subDir, "*.png"))
                     .Select(path =>
                     {
-                        try
-                        {
-                            using var img = Image.FromFile(path);
-                            var ratio = (Double)img.Width / Math.Max(1, img.Height);
-                            return new
-                            {
-                                Path = path,
-                                Ratio = ratio,
-                                Squareness = Math.Abs(1.0 - ratio),
-                                Pixels = img.Width * img.Height,
-                            };
-                        }
-                        catch
+                        if (!TryGetImageDimensions(path, out var w, out var h))
                         {
                             return null;
                         }
+
+                        var ratio = (Double)w / Math.Max(1, h);
+                        return new
+                        {
+                            Path = path,
+                            Ratio = ratio,
+                            Squareness = Math.Abs(1.0 - ratio),
+                            Pixels = w * h,
+                        };
                     })
                     .Where(x => x != null && x.Ratio >= 0.75 && x.Ratio <= 1.35)
                     .OrderBy(x => x.Squareness)
@@ -251,22 +367,91 @@ namespace Loupedeck.CompanionKeypadPlugin
                 {
                     return File.ReadAllBytes(candidates.Path);
                 }
-
-                var icoFile = Directory.EnumerateFiles(subDir, "*.ico").FirstOrDefault();
-                if (icoFile != null)
-                {
-                    using var ico = new Icon(icoFile, 128, 128);
-                    using var bmp = ico.ToBitmap();
-                    using var ms = new MemoryStream();
-                    bmp.Save(ms, ImageFormat.Png);
-                    return ms.ToArray();
-                }
             }
             catch
             {
             }
 
             return null;
+        }
+
+        private static Boolean TryGetImageDimensions(String path, out Int32 width, out Int32 height)
+        {
+            width = 0;
+            height = 0;
+            try
+            {
+                using var fs = File.OpenRead(path);
+                using var br = new BinaryReader(fs);
+                if (fs.Length < 24)
+                {
+                    return false;
+                }
+
+                var b0 = br.ReadByte();
+                var b1 = br.ReadByte();
+
+                // PNG signature: 89 50
+                if (b0 == 0x89 && b1 == 0x50)
+                {
+                    fs.Seek(16, SeekOrigin.Begin);
+                    var wBytes = br.ReadBytes(4);
+                    var hBytes = br.ReadBytes(4);
+                    if (BitConverter.IsLittleEndian)
+                    {
+                        Array.Reverse(wBytes);
+                        Array.Reverse(hBytes);
+                    }
+                    width = BitConverter.ToInt32(wBytes, 0);
+                    height = BitConverter.ToInt32(hBytes, 0);
+                    return width > 0 && height > 0;
+                }
+
+                // JPEG signature: FF D8
+                if (b0 == 0xFF && b1 == 0xD8)
+                {
+                    while (fs.Position < fs.Length - 9)
+                    {
+                        if (br.ReadByte() != 0xFF)
+                        {
+                            continue;
+                        }
+
+                        var marker = br.ReadByte();
+                        if (marker >= 0xC0 && marker <= 0xC3)
+                        {
+                            fs.Seek(3, SeekOrigin.Current);
+                            var hBytes = br.ReadBytes(2);
+                            var wBytes = br.ReadBytes(2);
+                            if (BitConverter.IsLittleEndian)
+                            {
+                                Array.Reverse(hBytes);
+                                Array.Reverse(wBytes);
+                            }
+                            height = BitConverter.ToUInt16(hBytes, 0);
+                            width = BitConverter.ToUInt16(wBytes, 0);
+                            return width > 0 && height > 0;
+                        }
+
+                        var lenBytes = br.ReadBytes(2);
+                        if (BitConverter.IsLittleEndian)
+                        {
+                            Array.Reverse(lenBytes);
+                        }
+                        var len = BitConverter.ToUInt16(lenBytes, 0);
+                        if (len < 2)
+                        {
+                            break;
+                        }
+                        fs.Seek(len - 2, SeekOrigin.Current);
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            return false;
         }
     }
 }

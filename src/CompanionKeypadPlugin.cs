@@ -6,59 +6,61 @@ namespace Loupedeck.CompanionKeypadPlugin
     using System.IO;
     using System.Linq;
     using System.Net.Http;
+    using System.Runtime.InteropServices;
     using System.Text.Json;
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
     using System.Xml.Linq;
-    using Microsoft.Win32;
 
-    public enum SlotKind
-    {
-        Empty,
-        SetupSlot,
-        SetupConfirm,
-        Achievement,
-        HiddenSummary,
-        PrevPage,
-        NextPage,
-        FirstPage,
-        GameLaunch,
-        SteamApp,
-    }
-
-    public class SlotView
-    {
-        public SlotKind Kind { get; set; } = SlotKind.Empty;
-        public String Label { get; set; } = String.Empty;
-        public String AppId { get; set; } = String.Empty;
-        public Byte[] ImageBytes { get; set; }
-        public Int32 HiddenCount { get; set; }
-        public Int32 PageNumber { get; set; }
-        public Int32 TotalPages { get; set; }
-    }
-
-    public class UnlockedAchievement
-    {
-        public String AppId { get; set; } = "";
-        public String ApiName { get; set; } = "";
-        public String Name { get; set; } = "";
-        public String Description { get; set; } = "";
-        public String IconUrl { get; set; } = "";
-        public Int64 UnlockTimestamp { get; set; }
-        public Boolean IsUnlocked { get; set; } = true;
-        public Byte[] ImageBytes { get; set; }
-    }
-
-    public class PluginConfig
-    {
-        public Boolean Initialized { get; set; } = false;
-        public Int32 ActivePollSeconds { get; set; } = 5;
-        public Int32 IdlePollSeconds { get; set; } = 300;
-    }
+    using InstalledSteamGame = Loupedeck.CompanionKeypadPlugin.SteamInstalledGamesReader.InstalledSteamGame;
 
     public class CompanionKeypadPlugin : Plugin
     {
+        public enum SlotKind
+        {
+            Empty,
+            SetupSlot,
+            SetupConfirm,
+            Achievement,
+            HiddenSummary,
+            PrevPage,
+            NextPage,
+            FirstPage,
+            GameLaunch,
+            SteamApp,
+        }
+
+        public class SlotView
+        {
+            public SlotKind Kind { get; set; } = SlotKind.Empty;
+            public String Label { get; set; } = String.Empty;
+            public String AppId { get; set; } = String.Empty;
+            public Byte[] ImageBytes { get; set; }
+            public Int32 HiddenCount { get; set; }
+            public Int32 PageNumber { get; set; }
+            public Int32 TotalPages { get; set; }
+        }
+
+        public class UnlockedAchievement
+        {
+            public String AppId { get; set; } = "";
+            public String ApiName { get; set; } = "";
+            public String Name { get; set; } = "";
+            public String Description { get; set; } = "";
+            public String IconUrl { get; set; } = "";
+            public Int64 UnlockTimestamp { get; set; }
+            public Boolean IsUnlocked { get; set; } = true;
+            public Byte[] ImageBytes { get; set; }
+        }
+
+        private class PluginConfig
+        {
+            public Boolean Initialized { get; set; } = false;
+            public Int32 ActivePollSeconds { get; set; } = 5;
+            public Int32 IdlePollSeconds { get; set; } = 300;
+        }
+
         public override Boolean UsesApplicationApiOnly => true;
         public override Boolean HasNoApplication => true;
 
@@ -83,7 +85,9 @@ namespace Loupedeck.CompanionKeypadPlugin
         private String DataDir => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "CompanionKeypadPlugin");
+
         private String ConfigPath => Path.Combine(this.DataDir, "config.json");
+
         private String CacheDir => Path.Combine(this.DataDir, "cache");
 
         public event Action AchievementsUpdated;
@@ -242,6 +246,7 @@ namespace Loupedeck.CompanionKeypadPlugin
                             ImageBytes = item.ImageBytes,
                         };
                     }
+
                     if (zeroBasedIndex == this._activeGameItems.Count && this._activeHiddenCount > 0)
                     {
                         return new SlotView
@@ -251,6 +256,7 @@ namespace Loupedeck.CompanionKeypadPlugin
                             HiddenCount = this._activeHiddenCount,
                         };
                     }
+
                     return new SlotView();
                 }
 
@@ -283,6 +289,7 @@ namespace Loupedeck.CompanionKeypadPlugin
                         ImageBytes = item.ImageBytes,
                     };
                 }
+
                 if (virtualIdx == this._activeGameItems.Count && this._activeHiddenCount > 0)
                 {
                     return new SlotView
@@ -329,6 +336,7 @@ namespace Loupedeck.CompanionKeypadPlugin
                         this.AchievementsUpdated?.Invoke();
                         return;
                     }
+
                     if (zeroBasedIndex == 8)
                     {
                         this._idlePageIndex = (this._idlePageIndex + 1) % totalGamePages;
@@ -411,6 +419,12 @@ namespace Loupedeck.CompanionKeypadPlugin
         {
             try
             {
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+                {
+                    Process.Start(new ProcessStartInfo("xdg-open", uri) { UseShellExecute = false });
+                    return;
+                }
+
                 Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
             }
             catch (Exception ex)
@@ -487,13 +501,13 @@ namespace Loupedeck.CompanionKeypadPlugin
         {
             try
             {
-                var steamPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as String;
+                var steamPath = SteamPlatformHelper.GetSteamRootPath();
                 if (String.IsNullOrWhiteSpace(steamPath))
                 {
                     return null;
                 }
 
-                var vdfPath = Path.Combine(steamPath.Replace('/', Path.DirectorySeparatorChar), "config", "loginusers.vdf");
+                var vdfPath = Path.Combine(steamPath, "config", "loginusers.vdf");
                 if (!File.Exists(vdfPath))
                 {
                     return null;
@@ -590,34 +604,7 @@ namespace Loupedeck.CompanionKeypadPlugin
             }
         }
 
-        private Int32 GetVerifiedRunningSteamAppId()
-        {
-            try
-            {
-                var runningObj = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "RunningAppID", 0);
-                var pidObj = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam\ActiveProcess", "pid", 0);
-
-                var runningAppId = runningObj is Int32 r ? r : 0;
-                var steamPid = pidObj is Int32 p ? p : 0;
-
-                if (runningAppId <= 0 || steamPid <= 0)
-                {
-                    return 0;
-                }
-
-                using var proc = Process.GetProcessById(steamPid);
-                if (proc.HasExited || !proc.ProcessName.Equals("steam", StringComparison.OrdinalIgnoreCase))
-                {
-                    return 0;
-                }
-
-                return runningAppId;
-            }
-            catch
-            {
-                return 0;
-            }
-        }
+        private Int32 GetVerifiedRunningSteamAppId() => SteamPlatformHelper.GetVerifiedRunningSteamAppId();
 
         private async Task EnsureCurrentPageIconsAsync(CancellationToken ct)
         {
@@ -770,4 +757,3 @@ namespace Loupedeck.CompanionKeypadPlugin
         }
     }
 }
-
