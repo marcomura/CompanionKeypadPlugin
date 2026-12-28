@@ -1,6 +1,6 @@
 # CompanionKeypadPlugin for Logitech MX Creative Keypad
 
-[![Build CompanionKeypad Plugin](https://https://github.com/actions/workflows/build.yml/badge.svg)](https://https://github.com/actions/workflows/build.yml)
+[![Build CompanionKeypad Plugin](https://github.com/actions/workflows/build.yml/badge.svg)](https://github.com/actions/workflows/build.yml)
 [![Latest Release](https://img.shields.io/github/v/release/marcomura/CompanionKeypadPlugin)](https://https://github.com/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
