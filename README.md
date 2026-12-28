@@ -86,7 +86,7 @@ For a full breakdown of the repository structure, state machine, Steam Registry/
 ### Building from Source
 
 #### Prerequisites
-* [.NET 10 SDK](https://microsoft.com) (or newer)
+* [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (or newer)
 * Logitech Plugin Tool (`logiplugintool`), installed via the .NET CLI:
   ```bash
   dotnet tool install --global LogiPluginTool

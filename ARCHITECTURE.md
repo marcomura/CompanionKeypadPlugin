@@ -88,13 +88,13 @@ CompanionKeypadPlugin/
 ### 4. Dual-Source Achievement Resolution (Session-Cached XML + Instant Local VDF Merge)
 Modern Steamworks games expose personal achievement progress via:
 ```text
-https://steamcommunity.com<SteamID64>/stats/<AppID>/achievements/?xml=1
+https://steamcommunity.com/profiles/<SteamID64>/stats/<AppID>/achievements/?xml=1
 ```
 However, **legacy Steam titles** (such as *Monkey Island 2 Special Edition*, AppID `32460`) use legacy community slugs rather than numeric AppIDs in web URLs, causing `?xml=1` to redirect to the generic Community homepage—and Valve's web CDN caches newly unlocked achievements for 5–10 minutes.
 
 `RefreshSingleAppAsync` solves both problems with a hybrid pipeline:
 1. **Per-Session XML Cache + Local Unlock Merge:** Fetches `?xml=1` **once per game session** (`_cachedXmlText`) to retrieve achievement names and icon URLs, then merges local unlock timestamps from `UserGameStats_<AccountID>_<AppID>.bin` on every 5-second tick. New unlocks appear on your keypad within **5 seconds** with **zero recurring network traffic**, while `SteamLocalStatsReader.GetHiddenApiNames(appId)` filters locked hidden achievements into `+N`.
-2. **Full Binary VDF Fallback (`SteamLocalStatsReader`):** When XML returns zero items (legacy games or offline mode), the plugin reads `UserGameStatsSchema_<AppID>.bin` and `UserGameStats_<AccountID>_<AppID>.bin` directly from `<SteamRoot>/appcache/stats/`, reconstructing full CDN icon URLs via `https://steamstatic.com<AppID>/<iconHash>`.
+2. **Full Binary VDF Fallback (`SteamLocalStatsReader`):** When XML returns zero items (legacy games or offline mode), the plugin reads `UserGameStatsSchema_<AppID>.bin` and `UserGameStats_<AccountID>_<AppID>.bin` directly from `<SteamRoot>/appcache/stats/`, reconstructing full CDN icon URLs via `https://shared.fastly.steamstatic.com/community_assets/images/apps/<AppID>/<iconHash>`.
 
 ### 5. In-Game Achievement Ordering, `+N` Hidden Collapsing & Virtual Paging
 When `RunningAppID > 0`, `GetSlotView` builds a virtual item list in strict priority order:
@@ -128,7 +128,7 @@ When `RunningAppID == 0`:
 * **Idle Steam Slot (Slot 9 in single-page mode, Slot 8 in multi-page mode):** Brings up the Steam client via `steam://open/main` and triggers an immediate installed-games refresh.
 * **Idle Prev / Next Page (Slots 7 & 9 in multi-page mode):** Steps `_idlePageIndex` backward or forward across all installed games.
 * **In-Game Slot 9 (Multi-page achievements):** Advances `_currentPageIndex` modulo `totalPages` and refreshes icons immediately.
-* **In-Game Achievement / `+N` Badge:** Opens your personal Steam Community achievement progress page directly inside the **Steam Overlay** (`steam://openurl/https://steamcommunity.com<SteamID64>/stats/<AppID>/achievements/`) and triggers an immediate background refresh.
+* **In-Game Achievement / `+N` Badge:** Opens your personal Steam Community achievement progress page directly inside the **Steam Overlay** (`steam://openurl/https://steamcommunity.com/profiles/<SteamID64>/stats/<AppID>/achievements/`) and triggers an immediate background refresh.
 
 ---
 
