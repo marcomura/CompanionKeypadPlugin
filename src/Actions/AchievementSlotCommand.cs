@@ -2,6 +2,8 @@ namespace Loupedeck.CompanionKeypadPlugin
 {
     using System;
 
+    using SlotKind = Loupedeck.CompanionKeypadPlugin.CompanionKeypadPlugin.SlotKind;
+
     public class AchievementSlotCommand : PluginDynamicCommand
     {
         public AchievementSlotCommand()

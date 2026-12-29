@@ -4,7 +4,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/marcomura/CompanionKeypadPlugin)](https://github.com/marcomura/CompanionKeypadPlugin/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A zero-configuration C# plugin (`LogiPluginApi` / Loupedeck SDK) for **Logi Options+** that turns the 9-button **Logitech MX Creative Keypad** into a Steam game launcher and live achievement tracker:
+A cross-platform, zero-configuration C# plugin (`LogiPluginApi` / Loupedeck SDK) for **Logi Options+** on **Windows**, **macOS**, and **Linux** that turns your 9-button keypad into a Steam launcher and real-time achievement tracker:
 
 * **First-Run Setup Wizard:** Guides you through mapping `Slot 1`-`Slot 9` onto your 3×3 keypad in exact grid order with a green `✓ START` confirmation button on Slot 9.
 * **Adaptive Steam Game Launcher (Idle Mode):** Automatically discovers installed Steam games across all local library drives, sorted by most recently played—using a single-page layout (`<= 8` games + **Steam** on Slot 9) or a multi-page grid (`> 8` games, 6 per page with `<-`, **Steam**, and `1/N ->` along the bottom row).
@@ -63,7 +63,10 @@ On first launch, the plugin enters **Setup Mode** so you can assign every button
 
 ## Configuration
 
-Auto-created at `%LocalAppData%\CompanionKeypadPlugin\config.json`:
+Auto-created inside your platform's local application data folder (`Environment.SpecialFolder.LocalApplicationData`):
+
+* **Windows:** `%LocalAppData%\CompanionKeypadPlugin\config.json`
+* **macOS / Linux:** `~/.local/share/CompanionKeypadPlugin/config.json`
 
 ```json
 {
@@ -83,16 +86,16 @@ For a full breakdown of the repository structure, state machine, Steam Registry/
 ### Building from Source
 
 #### Prerequisites
-* [.NET 8 SDK](https://microsoft.com) (or newer)
+* [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (or newer)
 * Logitech Plugin Tool (`logiplugintool`), installed via the .NET CLI:
-  ```powershell
+  ```bash
   dotnet tool install --global LogiPluginTool
   ```
 
 #### Build & Pack
 From the repository root, compile the project in `Release` mode and package it into a `.lplug4` archive:
 
-```powershell
+```bash
 dotnet build .\src\CompanionKeypadPlugin.csproj -c Release
 logiplugintool pack .\bin\Release\ .\CompanionKeypad.lplug4
 ```

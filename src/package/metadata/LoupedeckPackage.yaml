@@ -12,13 +12,13 @@ name: CompanionKeypad
 displayName: Companion Keypad for Steam
 
 # Short description of the plugin.
-description: Add a short description of the plugin here.
+description: Launches installed games when idle and displays live Steam achievements in real time while playing.
 
 # Name of the plugin library file.
 pluginFileName: CompanionKeypadPlugin.dll
 
 # Plugin version.
-version: 1.0.0
+version: 1.1.0
 
 # Author of the plugin. The author can be a company or an individual developer.
 author: Marco Mura
@@ -37,7 +37,11 @@ pluginFolderWin: bin
 
 # Location of plugin files on macOS (relative to the plugin base directory).
 # This parameter is required to support Mac.
-#pluginFolderMac: bin
+pluginFolderMac: bin
+
+# Location of plugin files on macOS
+# This parameter is required to support Linux.
+pluginFolderLinux: bin
 
 # List of devices the plugin is optimized for.
 supportedDevices:
@@ -73,7 +77,7 @@ licenseUrl: https://opensource.org/licenses/MIT
 # URL of the support page where the users can send improvement suggestions and report bugs.
 # The URL is shown in Loupedeck Marketplace. The page can be for example a GitHub issues page.
 # NOTE: This setting is recommended when publishing the plugin in Loupedeck Marketplace.
-#supportPageUrl: https://github.com/myusername/myplugin/issues
+supportPageUrl: https://github.com/marcomura/CompanionKeypadPlugin/issues
 
 # URL of the plugin homepage. The URL is shown in Loupedeck Marketplace.
-#homePageUrl: https://github.com/myusername/myplugin
+homePageUrl: https://github.com/marcomura/CompanionKeypadPlugin
