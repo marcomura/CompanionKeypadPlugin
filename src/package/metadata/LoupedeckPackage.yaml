@@ -18,7 +18,7 @@ description: Launches installed games when idle and displays live Steam achievem
 pluginFileName: CompanionKeypadPlugin.dll
 
 # Plugin version.
-version: 1.1.0
+version: 0.0.0
 
 # Author of the plugin. The author can be a company or an individual developer.
 author: Marco Mura
